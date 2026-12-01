@@ -2,25 +2,21 @@
   'use strict';
 
   // Название плагина: «Стиль торрентов».
-  var VERSION = '0.1.5';
+  var VERSION = '0.1.4';
   var STYLE_ID = 'prisma-torrent-ui-style';
   var ROOT_CLASS = 'prisma-torrent-card';
   var listenerAttached = false;
   var observer = null;
-  var readyTimer = null;
 
-  if (window.__prismaTorrentUI015) return;
-  window.__prismaTorrentUI015 = true;
+  if (window.__prismaTorrentUI014) return;
+  window.__prismaTorrentUI014 = true;
 
   var CSS = [
     '.torrent-list .torrent-item.' + ROOT_CLASS + '{background:transparent!important;border:0!important;border-radius:.7em;padding:.32em;margin:0 0 .7em;position:relative;overflow:visible;}',
     '.torrent-list .torrent-item.' + ROOT_CLASS + '.focus{z-index:4;}',
     '.torrent-list .torrent-item.' + ROOT_CLASS + '.focus::after{content:none!important;display:none!important;}',
-    '.torrent-list .torrent-item.' + ROOT_CLASS + ' .prisma-torrent-ui{color:#f4f5f6;background:rgba(18,20,24,.58);border:.1em solid rgba(255,255,255,.1);outline:.17em solid transparent;border-radius:.62em;overflow:hidden;transition:color .3s ease,box-shadow .3s ease,border-color .3s ease,outline-color .3s ease;}',
-    '.torrent-list .torrent-item.' + ROOT_CLASS + ':not(.prisma-torrent-ready) .prisma-torrent-ui,.torrent-list .torrent-item.' + ROOT_CLASS + ':not(.prisma-torrent-ready) .prisma-torrent-ui__main::before{transition:none!important;}',
-    '.torrent-list .torrent-item.' + ROOT_CLASS + ' .prisma-torrent-ui__main{display:flex;align-items:stretch;min-height:6.4em;position:relative;}',
-    '.torrent-list .torrent-item.' + ROOT_CLASS + ' .prisma-torrent-ui__main::before{content:"";position:absolute;top:0;right:0;bottom:0;left:0;z-index:0;pointer-events:none;opacity:0;background:linear-gradient(90deg,rgba(208,198,179,.98) 0%,rgba(185,170,145,.97) 56%,rgba(155,141,119,.96) 100%);transition:opacity .3s ease;}',
-    '.torrent-list .torrent-item.' + ROOT_CLASS + ' .prisma-torrent-ui__left,.torrent-list .torrent-item.' + ROOT_CLASS + ' .prisma-torrent-ui__center,.torrent-list .torrent-item.' + ROOT_CLASS + ' .prisma-torrent-ui__right{position:relative;z-index:1;}',
+    '.torrent-list .torrent-item.' + ROOT_CLASS + ' .prisma-torrent-ui{color:#f4f5f6;background:rgba(18,20,24,.58);border:.1em solid rgba(255,255,255,.1);border-radius:.62em;overflow:hidden;transition:box-shadow .12s ease-out,border-color .12s ease-out;}',
+    '.torrent-list .torrent-item.' + ROOT_CLASS + ' .prisma-torrent-ui__main{display:flex;align-items:stretch;min-height:6.4em;}',
     '.torrent-list .torrent-item.' + ROOT_CLASS + ' .prisma-torrent-ui__left{width:7.5em;min-width:7.5em;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:.45em .35em;border-right:.08em solid rgba(255,255,255,.12);text-align:center;}',
     '.torrent-list .torrent-item.' + ROOT_CLASS + ' .prisma-torrent-ui__resolution{font-size:1.52em;font-weight:700;line-height:1.05;}',
     '.torrent-list .torrent-item.' + ROOT_CLASS + ' .prisma-torrent-ui__speed-left{font-size:1.08em;font-weight:600;line-height:1.2;margin-top:.42em;white-space:nowrap;}',
@@ -55,7 +51,7 @@
     '.torrent-list .torrent-item.' + ROOT_CLASS + ' .prisma-torrent-ui__rating[data-rating="none"] .prisma-torrent-ui__check{border-color:#ef6461;color:#ef6461;}',
     '.torrent-list .torrent-item.' + ROOT_CLASS + ' .prisma-torrent-ui__rating[data-rating="unknown"] .prisma-torrent-ui__check{border-color:#a0a4aa;color:#a0a4aa;}',
     '.torrent-list .torrent-item.' + ROOT_CLASS + ' .prisma-native-hidden{display:none!important;}',
-    '.torrent-list .torrent-item.' + ROOT_CLASS + '.focus .prisma-torrent-ui{border-color:rgba(255,255,255,.96);outline-color:#fff;box-shadow:0 0 .58em rgba(255,238,205,.34);color:#26231e;} .focus .prisma-torrent-ui__main::before{opacity:1;}',
+    '.torrent-list .torrent-item.' + ROOT_CLASS + '.focus .prisma-torrent-ui{background:linear-gradient(90deg,rgba(208,198,179,.98) 0%,rgba(185,170,145,.97) 56%,rgba(155,141,119,.96) 100%);border:.11em solid rgba(255,255,255,.96);outline:.17em solid #fff;box-shadow:0 0 .58em rgba(255,238,205,.34);color:#26231e;}',
     '.torrent-list .torrent-item.' + ROOT_CLASS + '.focus .prisma-torrent-ui__left,.torrent-list .torrent-item.' + ROOT_CLASS + '.focus .prisma-torrent-ui__right{border-color:rgba(0,0,0,.13);}',
     '.torrent-list .torrent-item.' + ROOT_CLASS + '.focus .prisma-torrent-ui__speed-left{color:#34383d;}',
     '.torrent-list .torrent-item.' + ROOT_CLASS + '.focus .torrent-item__title{color:#25282c;}',
@@ -137,16 +133,6 @@
     return null;
   }
 
-  function scheduleReady() {
-    if (readyTimer !== null) return;
-    readyTimer = window.setTimeout(function () {
-      readyTimer = null;
-      var rows = document.querySelectorAll('.torrent-list .torrent-item.' + ROOT_CLASS);
-      var i;
-      for (i = 0; i < rows.length; i++) rows[i].classList.add('prisma-torrent-ready');
-    }, 120);
-  }
-
   function makeLayout(row, data) {
     if (!row || row.getAttribute('data-prisma-torrent-ui') === VERSION) return;
 
@@ -222,7 +208,6 @@
     row.classList.add(ROOT_CLASS);
     row.setAttribute('data-prisma-torrent-ui', VERSION);
     row.insertBefore(shell, row.firstChild);
-    scheduleReady();
   }
 
   function handleRender(event) {
