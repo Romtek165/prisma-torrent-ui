@@ -2,14 +2,14 @@
   'use strict';
 
   // Название плагина: «Стиль торрентов».
-  var VERSION = '0.1.6';
+  var VERSION = '0.1.7';
   var STYLE_ID = 'prisma-torrent-ui-style';
   var ROOT_CLASS = 'prisma-torrent-card';
   var listenerAttached = false;
   var observer = null;
 
-  if (window.__prismaTorrentUI016) return;
-  window.__prismaTorrentUI016 = true;
+  if (window.__prismaTorrentUI017) return;
+  window.__prismaTorrentUI017 = true;
 
   var CSS = [
     '.torrent-list .torrent-item.' + ROOT_CLASS + '{background:transparent!important;border:0!important;border-radius:.7em;padding:.32em;margin:0 0 .7em;position:relative;overflow:visible;}',
@@ -235,24 +235,27 @@
     if (!root || !root.Scroll) return;
 
     var scroll = root.Scroll;
-    if (scroll.__prismaTorrentEdgeScroll) return;
+    if (scroll.__prismaTorrentEdgeScroll017) return;
 
     var originalUpdate = scroll.update;
     scroll.update = function (element, tocenter) {
       var row = resolveNode(element);
       if (row && row.classList && row.classList.contains('torrent-item')) {
-        var viewport = root.querySelector ? (root.querySelector('.scroll__content') || root) : root;
+        // The visible viewport is the outer .scroll element.
+        // .scroll__content grows with the list and is NOT the viewport.
         var itemRect = row.getBoundingClientRect();
-        var viewRect = viewport.getBoundingClientRect();
+        var viewRect = root.getBoundingClientRect();
 
-        // Keep the list still while the focused row remains fully visible.
+        // Do not move the list while the whole focused row is visible.
         if (itemRect.top >= viewRect.top && itemRect.bottom <= viewRect.bottom) return;
-        return originalUpdate.call(scroll, element, true);
+
+        // Preserve Lampa's original alignment mode instead of forcing centering.
+        return originalUpdate.call(scroll, element, tocenter);
       }
 
       return originalUpdate.call(scroll, element, tocenter);
     };
-    scroll.__prismaTorrentEdgeScroll = true;
+    scroll.__prismaTorrentEdgeScroll017 = true;
   }
 
   function scanAdded(node) {
