@@ -1,14 +1,14 @@
 (function (window, document) {
   'use strict';
 
-  var VERSION = '0.1.0';
+  var VERSION = '0.1.1';
   var STYLE_ID = 'prisma-torrent-ui-style';
   var ROOT_CLASS = 'prisma-torrent-card';
   var listenerAttached = false;
   var observer = null;
 
-  if (window.__prismaTorrentUI010) return;
-  window.__prismaTorrentUI010 = true;
+  if (window.__prismaTorrentUI011) return;
+  window.__prismaTorrentUI011 = true;
 
   var CSS = [
     '.torrent-list .torrent-item.' + ROOT_CLASS + '{background:transparent!important;border:0!important;border-radius:.7em;padding:.32em;margin:0 0 .7em;position:relative;overflow:visible;}',
@@ -249,9 +249,8 @@
 
   function attachListener() {
     if (listenerAttached) return true;
-    var lampa = window.Lampa;
-    if (!lampa || !lampa.Listener || typeof lampa.Listener.follow !== 'function') return false;
-    lampa.Listener.follow('torrent', handleRender);
+    if (!window.Lampa || !window.Lampa.Listener || typeof window.Lampa.Listener.follow !== 'function') return false;
+    window.Lampa.Listener.follow('torrent', handleRender);
     listenerAttached = true;
     return true;
   }
