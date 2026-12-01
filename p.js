@@ -2,14 +2,14 @@
   'use strict';
 
   // Название плагина: «Стиль торрентов».
-  var VERSION = '0.1.4';
+  var VERSION = '0.1.6';
   var STYLE_ID = 'prisma-torrent-ui-style';
   var ROOT_CLASS = 'prisma-torrent-card';
   var listenerAttached = false;
   var observer = null;
 
-  if (window.__prismaTorrentUI014) return;
-  window.__prismaTorrentUI014 = true;
+  if (window.__prismaTorrentUI016) return;
+  window.__prismaTorrentUI016 = true;
 
   var CSS = [
     '.torrent-list .torrent-item.' + ROOT_CLASS + '{background:transparent!important;border:0!important;border-radius:.7em;padding:.32em;margin:0 0 .7em;position:relative;overflow:visible;}',
@@ -227,10 +227,46 @@
     return false;
   }
 
+  function patchTorrentScroll(body) {
+    if (!body || !body.classList || !body.classList.contains('scroll__body') || !body.classList.contains('torrent-list')) return;
+
+    var root = body;
+    while (root && root !== document && !(root.Scroll && typeof root.Scroll.update === 'function')) root = root.parentNode;
+    if (!root || !root.Scroll) return;
+
+    var scroll = root.Scroll;
+    if (scroll.__prismaTorrentEdgeScroll) return;
+
+    var originalUpdate = scroll.update;
+    scroll.update = function (element, tocenter) {
+      var row = resolveNode(element);
+      if (row && row.classList && row.classList.contains('torrent-item')) {
+        var viewport = root.querySelector ? (root.querySelector('.scroll__content') || root) : root;
+        var itemRect = row.getBoundingClientRect();
+        var viewRect = viewport.getBoundingClientRect();
+
+        // Keep the list still while the focused row remains fully visible.
+        if (itemRect.top >= viewRect.top && itemRect.bottom <= viewRect.bottom) return;
+        return originalUpdate.call(scroll, element, true);
+      }
+
+      return originalUpdate.call(scroll, element, tocenter);
+    };
+    scroll.__prismaTorrentEdgeScroll = true;
+  }
+
   function scanAdded(node) {
     if (!node || node.nodeType !== 1) return;
+
+    if (node.classList && node.classList.contains('scroll__body') && node.classList.contains('torrent-list')) patchTorrentScroll(node);
+
     if (isTorrentRow(node)) makeLayout(node, null);
     if (!node.querySelectorAll) return;
+
+    var bodies = node.querySelectorAll('.scroll__body.torrent-list');
+    var b;
+    for (b = 0; b < bodies.length; b++) patchTorrentScroll(bodies[b]);
+
     var rows = node.querySelectorAll('.torrent-list .torrent-item');
     var i;
     for (i = 0; i < rows.length; i++) makeLayout(rows[i], null);
