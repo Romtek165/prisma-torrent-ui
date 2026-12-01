@@ -2,19 +2,21 @@
   'use strict';
 
   // Название плагина: «Стиль торрентов».
-  var VERSION = '0.1.2';
+  var VERSION = '0.1.3';
   var STYLE_ID = 'prisma-torrent-ui-style';
   var ROOT_CLASS = 'prisma-torrent-card';
   var listenerAttached = false;
   var observer = null;
 
-  if (window.__prismaTorrentUI012) return;
-  window.__prismaTorrentUI012 = true;
+  if (window.__prismaTorrentUI013) return;
+  window.__prismaTorrentUI013 = true;
 
   var CSS = [
     '.torrent-list .torrent-item.' + ROOT_CLASS + '{background:transparent!important;border:0!important;border-radius:.7em;padding:.32em;margin:0 0 .7em;position:relative;overflow:visible;}',
     '.torrent-list .torrent-item.' + ROOT_CLASS + '.focus{z-index:4;}',
     '.torrent-list .torrent-item.' + ROOT_CLASS + '.focus::after{content:none!important;display:none!important;}',
+    '.scroll__body.torrent-list{transition:transform .48s cubic-bezier(.22,.61,.36,1)!important;-webkit-transition:-webkit-transform .48s cubic-bezier(.22,.61,.36,1)!important;}',
+    '.scroll__body.torrent-list.notransition,.scroll__body.torrent-list.transition-reset{transition:none!important;-webkit-transition:none!important;}',
     '.torrent-list .torrent-item.' + ROOT_CLASS + ' .prisma-torrent-ui{color:#f4f5f6;background:rgba(18,20,24,.58);border:.1em solid rgba(255,255,255,.1);border-radius:.62em;overflow:hidden;transition:box-shadow .12s ease-out,border-color .12s ease-out;}',
     '.torrent-list .torrent-item.' + ROOT_CLASS + ' .prisma-torrent-ui__main{display:flex;align-items:stretch;min-height:6.4em;}',
     '.torrent-list .torrent-item.' + ROOT_CLASS + ' .prisma-torrent-ui__left{width:7.5em;min-width:7.5em;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:.45em .35em;border-right:.08em solid rgba(255,255,255,.12);text-align:center;}',
@@ -30,7 +32,7 @@
     '.torrent-list .torrent-item.' + ROOT_CLASS + ' .prisma-torrent-ui__tracker{overflow:hidden;text-overflow:ellipsis;}',
     '.torrent-list .torrent-item.' + ROOT_CLASS + ' .prisma-torrent-ui__right{width:10.5em;min-width:10.5em;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:.42em .55em;border-left:.08em solid rgba(255,255,255,.12);}',
     '.torrent-list .torrent-item.' + ROOT_CLASS + ' .prisma-torrent-ui__seed-count{font-size:2.18em;font-weight:700;line-height:1;color:#42d16b;white-space:nowrap;}',
-    '.torrent-list .torrent-item.' + ROOT_CLASS + ' .prisma-torrent-ui__seed-label{font-size:.78em;font-weight:700;letter-spacing:.07em;margin-top:.18em;}',
+    '.torrent-list .torrent-item.' + ROOT_CLASS + ' .prisma-torrent-ui__seed-label{font-size:.88em;font-weight:800;letter-spacing:.07em;margin-top:.18em;}',
     '.torrent-list .torrent-item.' + ROOT_CLASS + ' .prisma-torrent-ui__seed-line{display:flex;align-items:center;}',
     '.torrent-list .torrent-item.' + ROOT_CLASS + ' .prisma-torrent-ui__signal{display:flex;align-items:flex-end;height:1.05em;margin-left:.42em;}',
     '.torrent-list .torrent-item.' + ROOT_CLASS + ' .prisma-torrent-ui__bar{display:block;width:.2em;margin-left:.11em;border-radius:.12em;background:rgba(66,209,107,.22);}',
@@ -40,7 +42,7 @@
     '.torrent-list .torrent-item.' + ROOT_CLASS + ' .prisma-torrent-ui__bar:nth-child(4){height:1em;}',
     '.torrent-list .torrent-item.' + ROOT_CLASS + ' .prisma-torrent-ui__bar.is-active{background:#42d16b;}',
     '.torrent-list .torrent-item.' + ROOT_CLASS + ' .prisma-torrent-ui__substats{display:flex;justify-content:center;flex-wrap:wrap;margin-top:.36em;}',
-    '.torrent-list .torrent-item.' + ROOT_CLASS + ' .prisma-torrent-ui__chip{display:inline-block;margin:.12em .15em;padding:.2em .42em;border-radius:.3em;background:rgba(255,255,255,.12);font-size:.83em;white-space:nowrap;}',
+    '.torrent-list .torrent-item.' + ROOT_CLASS + ' .prisma-torrent-ui__chip{display:inline-block;margin:.12em .15em;padding:.2em .42em;border-radius:.3em;background:rgba(255,255,255,.12);font-size:.91em;font-weight:700;white-space:nowrap;}',
     '.torrent-list .torrent-item.' + ROOT_CLASS + ' .prisma-torrent-ui__footer{min-height:2.75em;display:flex;align-items:center;justify-content:space-between;padding:.48em .78em;background:#111419;color:#f4f5f6;}',
     '.torrent-list .torrent-item.' + ROOT_CLASS + ' .prisma-torrent-ui__rating{display:flex;align-items:center;min-width:0;font-size:1.08em;font-weight:700;}',
     '.torrent-list .torrent-item.' + ROOT_CLASS + ' .prisma-torrent-ui__check{width:1.34em;height:1.34em;flex:0 0 1.34em;display:inline-flex;align-items:center;justify-content:center;margin-right:.48em;border:.12em solid #42d16b;border-radius:50%;color:#42d16b;font-size:.9em;line-height:1;}',
@@ -51,14 +53,14 @@
     '.torrent-list .torrent-item.' + ROOT_CLASS + ' .prisma-torrent-ui__rating[data-rating="none"] .prisma-torrent-ui__check{border-color:#ef6461;color:#ef6461;}',
     '.torrent-list .torrent-item.' + ROOT_CLASS + ' .prisma-torrent-ui__rating[data-rating="unknown"] .prisma-torrent-ui__check{border-color:#a0a4aa;color:#a0a4aa;}',
     '.torrent-list .torrent-item.' + ROOT_CLASS + ' .prisma-native-hidden{display:none!important;}',
-    '.torrent-list .torrent-item.' + ROOT_CLASS + '.focus .prisma-torrent-ui{background:linear-gradient(90deg,rgba(246,237,218,.97) 0%,rgba(231,219,197,.96) 56%,rgba(202,187,163,.95) 100%);border:.11em solid rgba(255,255,255,.88);outline:.17em solid #fff;box-shadow:0 0 .58em rgba(255,238,205,.34);color:#302b23;}',
+    '.torrent-list .torrent-item.' + ROOT_CLASS + '.focus .prisma-torrent-ui{background:linear-gradient(90deg,rgba(208,198,179,.98) 0%,rgba(185,170,145,.97) 56%,rgba(155,141,119,.96) 100%);border:.11em solid rgba(255,255,255,.96);outline:.17em solid #fff;box-shadow:0 0 .58em rgba(255,238,205,.34);color:#26231e;}',
     '.torrent-list .torrent-item.' + ROOT_CLASS + '.focus .prisma-torrent-ui__left,.torrent-list .torrent-item.' + ROOT_CLASS + '.focus .prisma-torrent-ui__right{border-color:rgba(0,0,0,.13);}',
     '.torrent-list .torrent-item.' + ROOT_CLASS + '.focus .prisma-torrent-ui__speed-left{color:#34383d;}',
     '.torrent-list .torrent-item.' + ROOT_CLASS + '.focus .torrent-item__title{color:#25282c;}',
     '.torrent-list .torrent-item.' + ROOT_CLASS + '.focus .torrent-item__ffprobe > div{background:rgba(0,0,0,.09);color:#25282c;border:.06em solid rgba(0,0,0,.12);}',
     '.torrent-list .torrent-item.' + ROOT_CLASS + '.focus .torrent-item__ffprobe > div::before{filter:brightness(.18);}',
     '.torrent-list .torrent-item.' + ROOT_CLASS + '.focus .prisma-torrent-ui__meta{color:rgba(37,40,44,.68);}',
-    '.torrent-list .torrent-item.' + ROOT_CLASS + '.focus .prisma-torrent-ui__chip{background:rgba(0,0,0,.08);color:#25282c;}',
+    '.torrent-list .torrent-item.' + ROOT_CLASS + '.focus .prisma-torrent-ui__chip{background:rgba(0,0,0,.14);color:#24211b;border:.06em solid rgba(0,0,0,.17);} .focus .prisma-torrent-ui__seed-count{color:#07542f;} .focus .prisma-torrent-ui__seed-label{color:#07542f;} .focus .prisma-torrent-ui__bar{background:rgba(7,84,47,.26);} .focus .prisma-torrent-ui__bar.is-active{background:#07542f;}',
     '.torrent-list .torrent-item.' + ROOT_CLASS + '.focus .prisma-torrent-ui__footer{background:#111419;color:#f4f5f6;}',
     '@media screen and (max-width:700px){.torrent-list .torrent-item.' + ROOT_CLASS + ' .prisma-torrent-ui__left{width:5.6em;min-width:5.6em}.torrent-list .torrent-item.' + ROOT_CLASS + ' .prisma-torrent-ui__right{width:8em;min-width:8em}.torrent-list .torrent-item.' + ROOT_CLASS + ' .torrent-item__title{font-size:1.08em}.torrent-list .torrent-item.' + ROOT_CLASS + ' .prisma-torrent-ui__seed-count{font-size:1.7em}}'
   ].join('\n');
