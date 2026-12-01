@@ -2,21 +2,19 @@
   'use strict';
 
   // Название плагина: «Стиль торрентов».
-  var VERSION = '0.1.3';
+  var VERSION = '0.1.4';
   var STYLE_ID = 'prisma-torrent-ui-style';
   var ROOT_CLASS = 'prisma-torrent-card';
   var listenerAttached = false;
   var observer = null;
 
-  if (window.__prismaTorrentUI013) return;
-  window.__prismaTorrentUI013 = true;
+  if (window.__prismaTorrentUI014) return;
+  window.__prismaTorrentUI014 = true;
 
   var CSS = [
     '.torrent-list .torrent-item.' + ROOT_CLASS + '{background:transparent!important;border:0!important;border-radius:.7em;padding:.32em;margin:0 0 .7em;position:relative;overflow:visible;}',
     '.torrent-list .torrent-item.' + ROOT_CLASS + '.focus{z-index:4;}',
     '.torrent-list .torrent-item.' + ROOT_CLASS + '.focus::after{content:none!important;display:none!important;}',
-    '.scroll__body.torrent-list{transition:transform .48s cubic-bezier(.22,.61,.36,1)!important;-webkit-transition:-webkit-transform .48s cubic-bezier(.22,.61,.36,1)!important;}',
-    '.scroll__body.torrent-list.notransition,.scroll__body.torrent-list.transition-reset{transition:none!important;-webkit-transition:none!important;}',
     '.torrent-list .torrent-item.' + ROOT_CLASS + ' .prisma-torrent-ui{color:#f4f5f6;background:rgba(18,20,24,.58);border:.1em solid rgba(255,255,255,.1);border-radius:.62em;overflow:hidden;transition:box-shadow .12s ease-out,border-color .12s ease-out;}',
     '.torrent-list .torrent-item.' + ROOT_CLASS + ' .prisma-torrent-ui__main{display:flex;align-items:stretch;min-height:6.4em;}',
     '.torrent-list .torrent-item.' + ROOT_CLASS + ' .prisma-torrent-ui__left{width:7.5em;min-width:7.5em;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:.45em .35em;border-right:.08em solid rgba(255,255,255,.12);text-align:center;}',
