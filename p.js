@@ -1,20 +1,21 @@
 (function (window, document) {
   'use strict';
 
-  var VERSION = '0.1.1';
+  // Название плагина: «Стиль торрентов».
+  var VERSION = '0.1.2';
   var STYLE_ID = 'prisma-torrent-ui-style';
   var ROOT_CLASS = 'prisma-torrent-card';
   var listenerAttached = false;
   var observer = null;
 
-  if (window.__prismaTorrentUI011) return;
-  window.__prismaTorrentUI011 = true;
+  if (window.__prismaTorrentUI012) return;
+  window.__prismaTorrentUI012 = true;
 
   var CSS = [
     '.torrent-list .torrent-item.' + ROOT_CLASS + '{background:transparent!important;border:0!important;border-radius:.7em;padding:.32em;margin:0 0 .7em;position:relative;overflow:visible;}',
     '.torrent-list .torrent-item.' + ROOT_CLASS + '.focus{z-index:4;}',
     '.torrent-list .torrent-item.' + ROOT_CLASS + '.focus::after{content:none!important;display:none!important;}',
-    '.torrent-list .torrent-item.' + ROOT_CLASS + ' .prisma-torrent-ui{color:#f4f5f6;background:rgba(18,20,24,.58);border:.1em solid rgba(255,255,255,.1);border-radius:.62em;overflow:hidden;transition:background-color .16s ease,box-shadow .16s ease;}',
+    '.torrent-list .torrent-item.' + ROOT_CLASS + ' .prisma-torrent-ui{color:#f4f5f6;background:rgba(18,20,24,.58);border:.1em solid rgba(255,255,255,.1);border-radius:.62em;overflow:hidden;transition:box-shadow .12s ease-out,border-color .12s ease-out;}',
     '.torrent-list .torrent-item.' + ROOT_CLASS + ' .prisma-torrent-ui__main{display:flex;align-items:stretch;min-height:6.4em;}',
     '.torrent-list .torrent-item.' + ROOT_CLASS + ' .prisma-torrent-ui__left{width:7.5em;min-width:7.5em;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:.45em .35em;border-right:.08em solid rgba(255,255,255,.12);text-align:center;}',
     '.torrent-list .torrent-item.' + ROOT_CLASS + ' .prisma-torrent-ui__resolution{font-size:1.52em;font-weight:700;line-height:1.05;}',
@@ -50,7 +51,7 @@
     '.torrent-list .torrent-item.' + ROOT_CLASS + ' .prisma-torrent-ui__rating[data-rating="none"] .prisma-torrent-ui__check{border-color:#ef6461;color:#ef6461;}',
     '.torrent-list .torrent-item.' + ROOT_CLASS + ' .prisma-torrent-ui__rating[data-rating="unknown"] .prisma-torrent-ui__check{border-color:#a0a4aa;color:#a0a4aa;}',
     '.torrent-list .torrent-item.' + ROOT_CLASS + ' .prisma-native-hidden{display:none!important;}',
-    '.torrent-list .torrent-item.' + ROOT_CLASS + '.focus .prisma-torrent-ui{background:rgba(233,237,242,.91);border:.11em solid rgba(255,255,255,.82);outline:.17em solid #fff;box-shadow:0 0 .7em rgba(255,255,255,.3);color:#25282c;}',
+    '.torrent-list .torrent-item.' + ROOT_CLASS + '.focus .prisma-torrent-ui{background:linear-gradient(90deg,rgba(246,237,218,.97) 0%,rgba(231,219,197,.96) 56%,rgba(202,187,163,.95) 100%);border:.11em solid rgba(255,255,255,.88);outline:.17em solid #fff;box-shadow:0 0 .58em rgba(255,238,205,.34);color:#302b23;}',
     '.torrent-list .torrent-item.' + ROOT_CLASS + '.focus .prisma-torrent-ui__left,.torrent-list .torrent-item.' + ROOT_CLASS + '.focus .prisma-torrent-ui__right{border-color:rgba(0,0,0,.13);}',
     '.torrent-list .torrent-item.' + ROOT_CLASS + '.focus .prisma-torrent-ui__speed-left{color:#34383d;}',
     '.torrent-list .torrent-item.' + ROOT_CLASS + '.focus .torrent-item__title{color:#25282c;}',
@@ -63,7 +64,8 @@
   ].join('\n');
 
   function injectStyles() {
-    if (document.getElementById(STYLE_ID)) return;
+    var previousStyle = document.getElementById(STYLE_ID);
+    if (previousStyle && previousStyle.parentNode) previousStyle.parentNode.removeChild(previousStyle);
     var style = document.createElement('style');
     style.id = STYLE_ID;
     style.type = 'text/css';
@@ -257,15 +259,16 @@
 
   function init() {
     injectStyles();
-    watchDocument();
-    if (attachListener()) return;
     var attempts = 0;
     var retry = function () {
+      watchDocument();
+      var hasObserver = !!observer || !window.MutationObserver;
+      var hasListener = attachListener();
+      if ((hasListener && hasObserver) || attempts >= 40) return;
       attempts++;
-      if (attachListener() || attempts >= 20) return;
-      window.setTimeout(retry, 500);
+      window.setTimeout(retry, 250);
     };
-    window.setTimeout(retry, 500);
+    retry();
   }
 
   init();
