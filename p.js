@@ -1,0 +1,273 @@
+(function (window, document) {
+  'use strict';
+
+  var VERSION = '0.1.1';
+  var STYLE_ID = 'prisma-torrent-ui-style';
+  var ROOT_CLASS = 'prisma-torrent-card';
+  var listenerAttached = false;
+  var observer = null;
+
+  if (window.__prismaTorrentUI011) return;
+  window.__prismaTorrentUI011 = true;
+
+  var CSS = [
+    '.torrent-list .torrent-item.' + ROOT_CLASS + '{background:transparent!important;border:0!important;border-radius:.7em;padding:.32em;margin:0 0 .7em;position:relative;overflow:visible;}',
+    '.torrent-list .torrent-item.' + ROOT_CLASS + '.focus{z-index:4;}',
+    '.torrent-list .torrent-item.' + ROOT_CLASS + '.focus::after{content:none!important;display:none!important;}',
+    '.torrent-list .torrent-item.' + ROOT_CLASS + ' .prisma-torrent-ui{color:#f4f5f6;background:rgba(18,20,24,.58);border:.1em solid rgba(255,255,255,.1);border-radius:.62em;overflow:hidden;transition:background-color .16s ease,box-shadow .16s ease;}',
+    '.torrent-list .torrent-item.' + ROOT_CLASS + ' .prisma-torrent-ui__main{display:flex;align-items:stretch;min-height:6.4em;}',
+    '.torrent-list .torrent-item.' + ROOT_CLASS + ' .prisma-torrent-ui__left{width:7.5em;min-width:7.5em;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:.45em .35em;border-right:.08em solid rgba(255,255,255,.12);text-align:center;}',
+    '.torrent-list .torrent-item.' + ROOT_CLASS + ' .prisma-torrent-ui__resolution{font-size:1.52em;font-weight:700;line-height:1.05;}',
+    '.torrent-list .torrent-item.' + ROOT_CLASS + ' .prisma-torrent-ui__speed-left{font-size:1.08em;font-weight:600;line-height:1.2;margin-top:.42em;white-space:nowrap;}',
+    '.torrent-list .torrent-item.' + ROOT_CLASS + ' .prisma-torrent-ui__center{flex:1;min-width:0;padding:.62em .82em;display:flex;flex-direction:column;justify-content:center;}',
+    '.torrent-list .torrent-item.' + ROOT_CLASS + ' .torrent-item__title{font-size:1.28em;line-height:1.2;font-weight:600;word-break:break-word;}',
+    '.torrent-list .torrent-item.' + ROOT_CLASS + ' .torrent-item__ffprobe{display:flex!important;flex-wrap:wrap;align-items:center;padding-top:.16em;}',
+    '.torrent-list .torrent-item.' + ROOT_CLASS + ' .torrent-item__ffprobe > div{float:none!important;margin:.3em .35em 0 0;padding:.26em .46em;border-radius:.28em;background:rgba(255,255,255,.12);color:inherit;white-space:nowrap;font-size:.91em;}',
+    '.torrent-list .torrent-item.' + ROOT_CLASS + ' .torrent-item__ffprobe > .prisma-torrent-ui__resolution{display:none!important;}',
+    '.torrent-list .torrent-item.' + ROOT_CLASS + ' .prisma-torrent-ui__meta{display:flex;flex-wrap:wrap;align-items:center;margin-top:.36em;font-size:.9em;line-height:1.2;color:rgba(255,255,255,.68);}',
+    '.torrent-list .torrent-item.' + ROOT_CLASS + ' .prisma-torrent-ui__date{margin-right:.65em;}',
+    '.torrent-list .torrent-item.' + ROOT_CLASS + ' .prisma-torrent-ui__tracker{overflow:hidden;text-overflow:ellipsis;}',
+    '.torrent-list .torrent-item.' + ROOT_CLASS + ' .prisma-torrent-ui__right{width:10.5em;min-width:10.5em;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:.42em .55em;border-left:.08em solid rgba(255,255,255,.12);}',
+    '.torrent-list .torrent-item.' + ROOT_CLASS + ' .prisma-torrent-ui__seed-count{font-size:2.18em;font-weight:700;line-height:1;color:#42d16b;white-space:nowrap;}',
+    '.torrent-list .torrent-item.' + ROOT_CLASS + ' .prisma-torrent-ui__seed-label{font-size:.78em;font-weight:700;letter-spacing:.07em;margin-top:.18em;}',
+    '.torrent-list .torrent-item.' + ROOT_CLASS + ' .prisma-torrent-ui__seed-line{display:flex;align-items:center;}',
+    '.torrent-list .torrent-item.' + ROOT_CLASS + ' .prisma-torrent-ui__signal{display:flex;align-items:flex-end;height:1.05em;margin-left:.42em;}',
+    '.torrent-list .torrent-item.' + ROOT_CLASS + ' .prisma-torrent-ui__bar{display:block;width:.2em;margin-left:.11em;border-radius:.12em;background:rgba(66,209,107,.22);}',
+    '.torrent-list .torrent-item.' + ROOT_CLASS + ' .prisma-torrent-ui__bar:nth-child(1){height:.34em;}',
+    '.torrent-list .torrent-item.' + ROOT_CLASS + ' .prisma-torrent-ui__bar:nth-child(2){height:.53em;}',
+    '.torrent-list .torrent-item.' + ROOT_CLASS + ' .prisma-torrent-ui__bar:nth-child(3){height:.75em;}',
+    '.torrent-list .torrent-item.' + ROOT_CLASS + ' .prisma-torrent-ui__bar:nth-child(4){height:1em;}',
+    '.torrent-list .torrent-item.' + ROOT_CLASS + ' .prisma-torrent-ui__bar.is-active{background:#42d16b;}',
+    '.torrent-list .torrent-item.' + ROOT_CLASS + ' .prisma-torrent-ui__substats{display:flex;justify-content:center;flex-wrap:wrap;margin-top:.36em;}',
+    '.torrent-list .torrent-item.' + ROOT_CLASS + ' .prisma-torrent-ui__chip{display:inline-block;margin:.12em .15em;padding:.2em .42em;border-radius:.3em;background:rgba(255,255,255,.12);font-size:.83em;white-space:nowrap;}',
+    '.torrent-list .torrent-item.' + ROOT_CLASS + ' .prisma-torrent-ui__footer{min-height:2.75em;display:flex;align-items:center;justify-content:space-between;padding:.48em .78em;background:#111419;color:#f4f5f6;}',
+    '.torrent-list .torrent-item.' + ROOT_CLASS + ' .prisma-torrent-ui__rating{display:flex;align-items:center;min-width:0;font-size:1.08em;font-weight:700;}',
+    '.torrent-list .torrent-item.' + ROOT_CLASS + ' .prisma-torrent-ui__check{width:1.34em;height:1.34em;flex:0 0 1.34em;display:inline-flex;align-items:center;justify-content:center;margin-right:.48em;border:.12em solid #42d16b;border-radius:50%;color:#42d16b;font-size:.9em;line-height:1;}',
+    '.torrent-list .torrent-item.' + ROOT_CLASS + ' .prisma-torrent-ui__speed-footer{margin-left:.8em;font-size:.92em;font-weight:600;color:rgba(255,255,255,.72);white-space:nowrap;}',
+    '.torrent-list .torrent-item.' + ROOT_CLASS + ' .prisma-torrent-ui__rating[data-rating="good"] .prisma-torrent-ui__check{border-color:#a6d957;color:#a6d957;}',
+    '.torrent-list .torrent-item.' + ROOT_CLASS + ' .prisma-torrent-ui__rating[data-rating="average"] .prisma-torrent-ui__check{border-color:#f2c14e;color:#f2c14e;}',
+    '.torrent-list .torrent-item.' + ROOT_CLASS + ' .prisma-torrent-ui__rating[data-rating="weak"] .prisma-torrent-ui__check{border-color:#f08a48;color:#f08a48;}',
+    '.torrent-list .torrent-item.' + ROOT_CLASS + ' .prisma-torrent-ui__rating[data-rating="none"] .prisma-torrent-ui__check{border-color:#ef6461;color:#ef6461;}',
+    '.torrent-list .torrent-item.' + ROOT_CLASS + ' .prisma-torrent-ui__rating[data-rating="unknown"] .prisma-torrent-ui__check{border-color:#a0a4aa;color:#a0a4aa;}',
+    '.torrent-list .torrent-item.' + ROOT_CLASS + ' .prisma-native-hidden{display:none!important;}',
+    '.torrent-list .torrent-item.' + ROOT_CLASS + '.focus .prisma-torrent-ui{background:rgba(233,237,242,.91);border:.11em solid rgba(255,255,255,.82);outline:.17em solid #fff;box-shadow:0 0 .7em rgba(255,255,255,.3);color:#25282c;}',
+    '.torrent-list .torrent-item.' + ROOT_CLASS + '.focus .prisma-torrent-ui__left,.torrent-list .torrent-item.' + ROOT_CLASS + '.focus .prisma-torrent-ui__right{border-color:rgba(0,0,0,.13);}',
+    '.torrent-list .torrent-item.' + ROOT_CLASS + '.focus .prisma-torrent-ui__speed-left{color:#34383d;}',
+    '.torrent-list .torrent-item.' + ROOT_CLASS + '.focus .torrent-item__title{color:#25282c;}',
+    '.torrent-list .torrent-item.' + ROOT_CLASS + '.focus .torrent-item__ffprobe > div{background:rgba(0,0,0,.09);color:#25282c;border:.06em solid rgba(0,0,0,.12);}',
+    '.torrent-list .torrent-item.' + ROOT_CLASS + '.focus .torrent-item__ffprobe > div::before{filter:brightness(.18);}',
+    '.torrent-list .torrent-item.' + ROOT_CLASS + '.focus .prisma-torrent-ui__meta{color:rgba(37,40,44,.68);}',
+    '.torrent-list .torrent-item.' + ROOT_CLASS + '.focus .prisma-torrent-ui__chip{background:rgba(0,0,0,.08);color:#25282c;}',
+    '.torrent-list .torrent-item.' + ROOT_CLASS + '.focus .prisma-torrent-ui__footer{background:#111419;color:#f4f5f6;}',
+    '@media screen and (max-width:700px){.torrent-list .torrent-item.' + ROOT_CLASS + ' .prisma-torrent-ui__left{width:5.6em;min-width:5.6em}.torrent-list .torrent-item.' + ROOT_CLASS + ' .prisma-torrent-ui__right{width:8em;min-width:8em}.torrent-list .torrent-item.' + ROOT_CLASS + ' .torrent-item__title{font-size:1.08em}.torrent-list .torrent-item.' + ROOT_CLASS + ' .prisma-torrent-ui__seed-count{font-size:1.7em}}'
+  ].join('\n');
+
+  function injectStyles() {
+    if (document.getElementById(STYLE_ID)) return;
+    var style = document.createElement('style');
+    style.id = STYLE_ID;
+    style.type = 'text/css';
+    style.appendChild(document.createTextNode(CSS));
+    (document.head || document.documentElement).appendChild(style);
+  }
+
+  function nodeText(node) {
+    return node && node.textContent ? node.textContent.replace(/^\s+|\s+$/g, '') : '';
+  }
+
+  function parseCount(value) {
+    if (value === null || typeof value === 'undefined' || value === '') return null;
+    if (typeof value === 'number') return isFinite(value) ? Math.max(0, Math.floor(value)) : null;
+    var digits = String(value).replace(/[^0-9]/g, '');
+    return digits ? parseInt(digits, 10) : null;
+  }
+
+  function metricFromData(data, names, node) {
+    var i;
+    if (data) {
+      for (i = 0; i < names.length; i++) {
+        if (data[names[i]] !== null && typeof data[names[i]] !== 'undefined' && data[names[i]] !== '') {
+          return parseCount(data[names[i]]);
+        }
+      }
+    }
+    var valueNode = node && node.querySelector ? node.querySelector('span') : null;
+    return parseCount(nodeText(valueNode) || nodeText(node));
+  }
+
+  function ratingFor(seeds) {
+    if (seeds === null) return { key: 'unknown', text: 'Оценка недоступна' };
+    if (seeds === 0) return { key: 'none', text: 'Нет активных раздающих' };
+    if (seeds < 5) return { key: 'weak', text: 'Слабая раздача' };
+    if (seeds < 20) return { key: 'average', text: 'Средняя раздача' };
+    if (seeds < 100) return { key: 'good', text: 'Хорошая раздача' };
+    return { key: 'excellent', text: 'Отличная раздача' };
+  }
+
+  function createElement(className, text) {
+    var element = document.createElement('div');
+    element.className = className;
+    if (typeof text !== 'undefined' && text !== null) element.textContent = String(text);
+    return element;
+  }
+
+  function addSignal(parent, seeds) {
+    var signal = createElement('prisma-torrent-ui__signal');
+    var active = seeds === null ? 0 : (seeds >= 100 ? 4 : (seeds >= 20 ? 3 : (seeds >= 5 ? 2 : (seeds > 0 ? 1 : 0))));
+    var i;
+    for (i = 0; i < 4; i++) {
+      var bar = createElement('prisma-torrent-ui__bar');
+      if (i < active) bar.className += ' is-active';
+      signal.appendChild(bar);
+    }
+    parent.appendChild(signal);
+  }
+
+  function resolveNode(raw) {
+    if (!raw) return null;
+    if (raw.nodeType === 1) return raw;
+    if (raw.get && typeof raw.get === 'function') return raw.get(0) || null;
+    if (raw[0] && raw[0].nodeType === 1) return raw[0];
+    return null;
+  }
+
+  function makeLayout(row, data) {
+    if (!row || row.getAttribute('data-prisma-torrent-ui') === VERSION) return;
+
+    var title = row.querySelector('.torrent-item__title');
+    var ffprobe = row.querySelector('.torrent-item__ffprobe');
+    var details = row.querySelector('.torrent-item__details');
+    if (!title || !details) return;
+
+    var dateNode = details.querySelector('.torrent-item__date');
+    var trackerNode = details.querySelector('.torrent-item__tracker');
+    var bitrateNode = details.querySelector('.torrent-item__bitrate');
+    var seedsNode = details.querySelector('.torrent-item__seeds');
+    var grabsNode = details.querySelector('.torrent-item__grabs');
+    var sizeNode = details.querySelector('.torrent-item__size');
+    var resolutionNode = ffprobe && ffprobe.querySelector('.m-resolution');
+
+    var seeds = metricFromData(data, ['seeds', 'Seeders', 'seeders'], seedsNode);
+    var grabs = metricFromData(data, ['grabs', 'Peers', 'peers'], grabsNode);
+    var rating = ratingFor(seeds);
+    var speedText = bitrateNode ? nodeText(bitrateNode.querySelector('span')) : '';
+    var sizeText = nodeText(sizeNode);
+    if (!sizeText && data) sizeText = data.size || '';
+    var dateText = nodeText(dateNode);
+    var trackerText = nodeText(trackerNode);
+
+    var shell = createElement('prisma-torrent-ui');
+    var main = createElement('prisma-torrent-ui__main');
+    var left = createElement('prisma-torrent-ui__left');
+    var center = createElement('prisma-torrent-ui__center');
+    var right = createElement('prisma-torrent-ui__right');
+    var footer = createElement('prisma-torrent-ui__footer');
+
+    if (resolutionNode) {
+      resolutionNode.classList.add('prisma-torrent-ui__resolution');
+      left.appendChild(resolutionNode);
+    }
+    left.appendChild(createElement('prisma-torrent-ui__speed-left', speedText || ''));
+
+    center.appendChild(title);
+    if (ffprobe) {
+      ffprobe.classList.remove('hide');
+      center.appendChild(ffprobe);
+    }
+    var meta = createElement('prisma-torrent-ui__meta');
+    if (dateText) meta.appendChild(createElement('prisma-torrent-ui__date', dateText));
+    if (trackerText) meta.appendChild(createElement('prisma-torrent-ui__tracker', trackerText));
+    center.appendChild(meta);
+
+    var seedLine = createElement('prisma-torrent-ui__seed-line');
+    seedLine.appendChild(createElement('prisma-torrent-ui__seed-count', seeds === null ? '—' : String(seeds)));
+    addSignal(seedLine, seeds);
+    right.appendChild(seedLine);
+    right.appendChild(createElement('prisma-torrent-ui__seed-label', 'РАЗДАЮТ'));
+    var substats = createElement('prisma-torrent-ui__substats');
+    if (grabs !== null) substats.appendChild(createElement('prisma-torrent-ui__chip', 'Качают: ' + grabs));
+    if (sizeText) substats.appendChild(createElement('prisma-torrent-ui__chip', sizeText));
+    right.appendChild(substats);
+
+    var ratingBox = createElement('prisma-torrent-ui__rating');
+    ratingBox.setAttribute('data-rating', rating.key);
+    ratingBox.appendChild(createElement('prisma-torrent-ui__check', rating.key === 'unknown' ? '•' : '✓'));
+    ratingBox.appendChild(document.createTextNode(rating.text + (seeds === null ? '' : ' (' + seeds + ')')));
+    footer.appendChild(ratingBox);
+    if (speedText) footer.appendChild(createElement('prisma-torrent-ui__speed-footer', speedText));
+
+    main.appendChild(left);
+    main.appendChild(center);
+    main.appendChild(right);
+    shell.appendChild(main);
+    shell.appendChild(footer);
+
+    details.classList.add('prisma-native-hidden');
+    row.classList.add(ROOT_CLASS);
+    row.setAttribute('data-prisma-torrent-ui', VERSION);
+    row.insertBefore(shell, row.firstChild);
+  }
+
+  function handleRender(event) {
+    if (!event || event.type !== 'render') return;
+    var row = resolveNode(event.item);
+    if (!row) row = resolveNode(event.element);
+    if (row) makeLayout(row, event.element || null);
+  }
+
+  function isTorrentRow(node) {
+    if (!node || node.nodeType !== 1 || !node.classList || !node.classList.contains('torrent-item')) return false;
+    var parent = node.parentNode;
+    while (parent && parent !== document) {
+      if (parent.classList && parent.classList.contains('torrent-list')) return true;
+      parent = parent.parentNode;
+    }
+    return false;
+  }
+
+  function scanAdded(node) {
+    if (!node || node.nodeType !== 1) return;
+    if (isTorrentRow(node)) makeLayout(node, null);
+    if (!node.querySelectorAll) return;
+    var rows = node.querySelectorAll('.torrent-list .torrent-item');
+    var i;
+    for (i = 0; i < rows.length; i++) makeLayout(rows[i], null);
+  }
+
+  function watchDocument() {
+    if (observer || !window.MutationObserver || !document.body) return;
+    observer = new window.MutationObserver(function (records) {
+      var i;
+      var j;
+      for (i = 0; i < records.length; i++) {
+        for (j = 0; j < records[i].addedNodes.length; j++) scanAdded(records[i].addedNodes[j]);
+      }
+    });
+    observer.observe(document.body, { childList: true, subtree: true });
+    scanAdded(document.body);
+  }
+
+  function attachListener() {
+    if (listenerAttached) return true;
+    if (!window.Lampa || !window.Lampa.Listener || typeof window.Lampa.Listener.follow !== 'function') return false;
+    window.Lampa.Listener.follow('torrent', handleRender);
+    listenerAttached = true;
+    return true;
+  }
+
+  function init() {
+    injectStyles();
+    watchDocument();
+    if (attachListener()) return;
+    var attempts = 0;
+    var retry = function () {
+      attempts++;
+      if (attachListener() || attempts >= 20) return;
+      window.setTimeout(retry, 500);
+    };
+    window.setTimeout(retry, 500);
+  }
+
+  init();
+})(window, document);
+
