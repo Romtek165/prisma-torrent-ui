@@ -2,14 +2,14 @@
   'use strict';
 
   // Название плагина: «Стиль торрентов».
-  var VERSION = '0.1.7';
+  var VERSION = '0.1.8';
   var STYLE_ID = 'prisma-torrent-ui-style';
   var ROOT_CLASS = 'prisma-torrent-card';
   var listenerAttached = false;
   var observer = null;
 
-  if (window.__prismaTorrentUI017) return;
-  window.__prismaTorrentUI017 = true;
+  if (window.__prismaTorrentUI018) return;
+  window.__prismaTorrentUI018 = true;
 
   var CSS = [
     '.torrent-list .torrent-item.' + ROOT_CLASS + '{background:transparent!important;border:0!important;border-radius:.7em;padding:.32em;margin:0 0 .7em;position:relative;overflow:visible;}',
@@ -227,49 +227,10 @@
     return false;
   }
 
-  function patchTorrentScroll(body) {
-    if (!body || !body.classList || !body.classList.contains('scroll__body') || !body.classList.contains('torrent-list')) return;
-
-    var root = body;
-    while (root && root !== document && !(root.Scroll && typeof root.Scroll.update === 'function')) root = root.parentNode;
-    if (!root || !root.Scroll) return;
-
-    var scroll = root.Scroll;
-    if (scroll.__prismaTorrentEdgeScroll017) return;
-
-    var originalUpdate = scroll.update;
-    scroll.update = function (element, tocenter) {
-      var row = resolveNode(element);
-      if (row && row.classList && row.classList.contains('torrent-item')) {
-        // The visible viewport is the outer .scroll element.
-        // .scroll__content grows with the list and is NOT the viewport.
-        var itemRect = row.getBoundingClientRect();
-        var viewRect = root.getBoundingClientRect();
-
-        // Do not move the list while the whole focused row is visible.
-        if (itemRect.top >= viewRect.top && itemRect.bottom <= viewRect.bottom) return;
-
-        // Preserve Lampa's original alignment mode instead of forcing centering.
-        return originalUpdate.call(scroll, element, tocenter);
-      }
-
-      return originalUpdate.call(scroll, element, tocenter);
-    };
-    scroll.__prismaTorrentEdgeScroll017 = true;
-  }
-
   function scanAdded(node) {
     if (!node || node.nodeType !== 1) return;
-
-    if (node.classList && node.classList.contains('scroll__body') && node.classList.contains('torrent-list')) patchTorrentScroll(node);
-
     if (isTorrentRow(node)) makeLayout(node, null);
     if (!node.querySelectorAll) return;
-
-    var bodies = node.querySelectorAll('.scroll__body.torrent-list');
-    var b;
-    for (b = 0; b < bodies.length; b++) patchTorrentScroll(bodies[b]);
-
     var rows = node.querySelectorAll('.torrent-list .torrent-item');
     var i;
     for (i = 0; i < rows.length; i++) makeLayout(rows[i], null);
