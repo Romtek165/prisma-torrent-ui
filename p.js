@@ -2,19 +2,18 @@
   'use strict';
 
   // Название плагина: «Стиль торрентов».
-  var VERSION = '0.1.22';
+  var VERSION = '0.1.23';
   var STYLE_ID = 'prisma-torrent-ui-style';
   var ROOT_CLASS = 'prisma-torrent-card';
   var listenerAttached = false;
   var observer = null;
 
-  if (window.__prismaTorrentUI0122) return;
-  window.__prismaTorrentUI0122 = true;
+  if (window.__prismaTorrentUI0123) return;
+  window.__prismaTorrentUI0123 = true;
 
   var CSS = [
     '.torrent-list .torrent-item.' + ROOT_CLASS + '{background:transparent!important;border:0!important;border-radius:.7em;padding:.32em;margin:0 0 .7em;position:relative;overflow:visible;}',
-    '.torrent-list .torrent-item.' + ROOT_CLASS + '{transform:scale(1);transform-origin:center center;transition:transform .28s cubic-bezier(.22,.61,.36,1),filter .28s ease;}',
-    '.torrent-list .torrent-item.' + ROOT_CLASS + '.focus{transform:scale(1.02);position:relative;z-index:4;filter:brightness(1.04);}',
+    '.torrent-list .torrent-item.' + ROOT_CLASS + '.focus{z-index:4;}',
     '.scroll__body.prisma-torrent-scroll{transition-duration:1.5s!important;transition-timing-function:cubic-bezier(.42,0,.58,1)!important;}',
     '.torrent-list .torrent-item.' + ROOT_CLASS + '.focus,.torrent-list .torrent-item.' + ROOT_CLASS + '.hover,.torrent-list .torrent-item.' + ROOT_CLASS + '.animate-trigger-enter{animation:none!important;}',
     '.torrent-list .torrent-item.' + ROOT_CLASS + '.focus::after{content:none!important;display:none!important;}',
@@ -244,11 +243,17 @@
 
   function scanAdded(node) {
     if (!node || node.nodeType !== 1) return;
-    if (isTorrentRow(node)) makeLayout(node, null);
+    if (isTorrentRow(node)) {
+      markScrollContainer(node);
+      makeLayout(node, null);
+    }
     if (!node.querySelectorAll) return;
     var rows = node.querySelectorAll('.torrent-list .torrent-item');
     var i;
-    for (i = 0; i < rows.length; i++) makeLayout(rows[i], null);
+    for (i = 0; i < rows.length; i++) {
+      markScrollContainer(rows[i]);
+      makeLayout(rows[i], null);
+    }
   }
 
   function watchDocument() {
