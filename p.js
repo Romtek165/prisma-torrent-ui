@@ -2,13 +2,13 @@
   'use strict';
 
   // Название плагина: «Стиль торрентов».
-  var VERSION = '0.1.23';
+  var VERSION = '0.1.24';
   var STYLE_ID = 'prisma-torrent-ui-style';
   var ROOT_CLASS = 'prisma-torrent-card';
   var listenerAttached = false;
   var observer = null;
 
-  if (window.__prismaTorrentUI0123) return;
+  if (window.__prismaTorrentUI0124) return;
   window.__prismaTorrentUI0123 = true;
 
   var CSS = [
@@ -61,6 +61,8 @@
     '.torrent-list .torrent-item.' + ROOT_CLASS + '.focus .torrent-item__ffprobe > div::before{filter:brightness(.18);}',
     '.torrent-list .torrent-item.' + ROOT_CLASS + '.focus .prisma-torrent-ui__meta{color:rgba(37,40,44,.68);}',
     '.torrent-list .torrent-item.' + ROOT_CLASS + '.focus .prisma-torrent-ui__chip{background:rgba(0,0,0,.14);color:#24211b;border:.06em solid rgba(0,0,0,.17);} .focus .prisma-torrent-ui__seed-count{color:#07542f;} .focus .prisma-torrent-ui__seed-label{color:#07542f;} .focus .prisma-torrent-ui__bar{background:rgba(7,84,47,.26);} .focus .prisma-torrent-ui__bar.is-active{background:#07542f;}',
+    '.torrent-list .torrent-item.' + ROOT_CLASS + ' .prisma-torrent-ui__grabs{background:transparent!important;border-color:transparent!important;}',
+    '.torrent-list .torrent-item.' + ROOT_CLASS + ' .prisma-torrent-ui__file-size{font-size:1.12em!important;}',
     '.torrent-list .torrent-item.' + ROOT_CLASS + '.focus .prisma-torrent-ui__footer{background:#111419;color:#f4f5f6;}',
     '@media screen and (max-width:700px){.torrent-list .torrent-item.' + ROOT_CLASS + ' .prisma-torrent-ui__left{width:5.6em;min-width:5.6em}.torrent-list .torrent-item.' + ROOT_CLASS + ' .prisma-torrent-ui__right{width:8em;min-width:8em}.torrent-list .torrent-item.' + ROOT_CLASS + ' .torrent-item__title{font-size:1.08em}.torrent-list .torrent-item.' + ROOT_CLASS + ' .prisma-torrent-ui__seed-count{font-size:1.7em}}'
   ].join('\n');
@@ -200,8 +202,8 @@
     right.appendChild(seedLine);
     right.appendChild(createElement('prisma-torrent-ui__seed-label', 'РАЗДАЮТ'));
     var substats = createElement('prisma-torrent-ui__substats');
-    if (grabs !== null) substats.appendChild(createElement('prisma-torrent-ui__chip', 'Качают: ' + grabs));
-    if (sizeText) substats.appendChild(createElement('prisma-torrent-ui__chip', sizeText));
+    if (grabs !== null) substats.appendChild(createElement('prisma-torrent-ui__chip prisma-torrent-ui__grabs', 'Качают: ' + grabs));
+    if (sizeText) substats.appendChild(createElement('prisma-torrent-ui__chip prisma-torrent-ui__file-size', sizeText));
     right.appendChild(substats);
 
     var ratingBox = createElement('prisma-torrent-ui__rating');
