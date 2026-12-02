@@ -2,22 +2,23 @@
   'use strict';
 
   // Название плагина: «Стиль торрентов».
-  var VERSION = '0.1.20';
+  var VERSION = '0.1.21';
   var STYLE_ID = 'prisma-torrent-ui-style';
   var ROOT_CLASS = 'prisma-torrent-card';
   var listenerAttached = false;
   var observer = null;
 
-  if (window.__prismaTorrentUI0120) return;
-  window.__prismaTorrentUI0120 = true;
+  if (window.__prismaTorrentUI0121) return;
+  window.__prismaTorrentUI0121 = true;
 
   var CSS = [
     '.torrent-list .torrent-item.' + ROOT_CLASS + '{background:transparent!important;border:0!important;border-radius:.7em;padding:.32em;margin:0 0 .7em;position:relative;overflow:visible;}',
     '.torrent-list .torrent-item.' + ROOT_CLASS + '.focus{z-index:4;}',
-    '.scroll__body.prisma-torrent-scroll{transition-duration:1.5s!important;transition-timing-function:cubic-bezier(.42,0,.58,1)!important;}',
     '.scroll.prisma-torrent-focus-viewport{position:relative!important;}',
-    '.prisma-torrent-focus-frame{position:absolute;display:block;box-sizing:border-box;pointer-events:none;z-index:20;border:.11em solid rgba(255,255,255,.98);outline:.17em solid #fff;border-radius:.62em;box-shadow:0 0 .58em rgba(255,238,205,.34);background:transparent;opacity:0;transition:top 1.5s cubic-bezier(.42,0,.58,1),left 1.5s cubic-bezier(.42,0,.58,1),width 1.5s cubic-bezier(.42,0,.58,1),height 1.5s cubic-bezier(.42,0,.58,1),opacity .12s linear;}',
-    '.torrent-list .torrent-item.' + ROOT_CLASS + '.focus .prisma-torrent-ui{border-color:transparent!important;outline:0!important;box-shadow:none!important;}',
+    '.torrent-list.prisma-torrent-focus-overlay{position:absolute!important;left:0;top:0;width:100%;height:100%;margin:0!important;padding:0!important;overflow:visible!important;pointer-events:none!important;z-index:30!important;}',
+    '.torrent-list.prisma-torrent-focus-overlay .torrent-item.' + ROOT_CLASS + '{position:absolute!important;margin:0!important;pointer-events:none!important;visibility:visible!important;}',
+    '.torrent-list .torrent-item.' + ROOT_CLASS + '.prisma-torrent-card-hidden{visibility:hidden!important;}',
+    '.scroll__body.prisma-torrent-scroll{transition-duration:1.5s!important;transition-timing-function:cubic-bezier(.42,0,.58,1)!important;}',
     '.torrent-list .torrent-item.' + ROOT_CLASS + '.focus,.torrent-list .torrent-item.' + ROOT_CLASS + '.hover,.torrent-list .torrent-item.' + ROOT_CLASS + '.animate-trigger-enter{animation:none!important;}',
     '.torrent-list .torrent-item.' + ROOT_CLASS + '.focus::after{content:none!important;display:none!important;}',
     '.torrent-list .torrent-item.' + ROOT_CLASS + ' .prisma-torrent-ui{color:#f4f5f6;background:rgba(18,20,24,.58);border:.1em solid rgba(255,255,255,.1);border-radius:.62em;overflow:hidden;transition:none!important;}',
@@ -138,141 +139,133 @@
     return null;
   }
 
-  function scrollParts(row) {
-    var body = row && row.parentNode;
-    while (body && body !== document && !(body.classList && body.classList.contains('scroll__body'))) {
-      body = body.parentNode;
+  function markScrollContainer(row) {
+    var parent = row && row.parentNode;
+    while (parent && parent !== document) {
+      if (parent.classList && parent.classList.contains('scroll__body')) {
+        parent.classList.add('prisma-torrent-scroll');
+        return;
+      }
+      parent = parent.parentNode;
     }
-    if (!body || body === document) return null;
-    var root = body.parentNode;
-    while (root && root !== document && !(root.classList && root.classList.contains('scroll'))) {
-      root = root.parentNode;
-    }
-    if (!root || root === document) return null;
-    return { body: body, root: root };
   }
 
-  function markScrollContainer(row) {
-    var parts = scrollParts(row);
-    if (parts) {
-      parts.body.classList.add('prisma-torrent-scroll');
-      parts.root.classList.add('prisma-torrent-focus-viewport');
-    }
+  function scrollParts(row) {
+    var body = row && row.parentNode;
+    while (body && body !== document && !(body.classList && body.classList.contains('scroll__body'))) body = body.parentNode;
+    if (!body || body === document) return null;
+    var root = body.parentNode;
+    while (root && root !== document && !(root.classList && root.classList.contains('scroll'))) root = root.parentNode;
+    if (!root || root === document) return null;
+    return { body: body, root: root };
   }
 
   function transformY(value) {
     if (!value || value === 'none') return 0;
     var match = value.match(/matrix3d\(([^)]+)\)/);
-    if (match) {
-      var values3d = match[1].split(',');
-      return parseFloat(values3d[13]) || 0;
-    }
+    if (match) return parseFloat(match[1].split(',')[13]) || 0;
     match = value.match(/matrix\(([^)]+)\)/);
-    if (match) {
-      var values2d = match[1].split(',');
-      return parseFloat(values2d[5]) || 0;
-    }
+    if (match) return parseFloat(match[1].split(',')[5]) || 0;
     match = value.match(/translate3d\([^,]+,\s*(-?[0-9.]+)px/i);
     if (match) return parseFloat(match[1]) || 0;
     match = value.match(/translateY\(\s*(-?[0-9.]+)px/i);
     return match ? (parseFloat(match[1]) || 0) : 0;
   }
 
-  function updateFocusFrame(row, root, body) {
-    if (!row || !root || !body || !row.querySelector) return;
-    var card = row.querySelector('.prisma-torrent-ui');
-    var frame = root.__prismaTorrentFocusFrame;
-    if (!card || !frame) return;
+  function showFocusedCard(row, parts) {
+    if (!row || !parts) return;
+    var root = parts.root;
+    var body = parts.body;
+    root.classList.add('prisma-torrent-focus-viewport');
 
-    var cardRect = card.getBoundingClientRect();
+    if (!root.__prismaTorrentFocusOverlay) {
+      var overlay = document.createElement('div');
+      overlay.className = 'torrent-list prisma-torrent-focus-overlay';
+      root.appendChild(overlay);
+      root.__prismaTorrentFocusOverlay = overlay;
+    }
+
+    var previous = root.__prismaTorrentFocusSource;
+    if (previous && previous !== row) previous.classList.remove('prisma-torrent-card-hidden');
+
+    var overlay = root.__prismaTorrentFocusOverlay;
+    overlay.innerHTML = '';
+
+    var clone = row.cloneNode(true);
+    clone.classList.add('focus');
+    clone.classList.remove('hover');
+    clone.classList.remove('prisma-torrent-card-hidden');
+
+    var rowRect = row.getBoundingClientRect();
     var rootRect = root.getBoundingClientRect();
     var computed = window.getComputedStyle(body);
     var currentY = transformY(computed.transform || computed.webkitTransform);
-    var targetTransform = body.style.webkitTransform || body.style.transform;
-    var targetY = targetTransform ? transformY(targetTransform) : currentY;
-    var finalTop = cardRect.top - rootRect.top + (targetY - currentY);
-    var centerTop = (root.clientHeight - cardRect.height) / 2;
-    var top = Math.abs(finalTop - centerTop) > 5 ? finalTop : centerTop;
+    var inlineTransform = body.style.webkitTransform || body.style.transform;
+    var targetY = inlineTransform ? transformY(inlineTransform) : currentY;
+    var naturalTop = rowRect.top - rootRect.top - currentY;
+    var finalTop = naturalTop + targetY;
+    var centerTop = (root.clientHeight - rowRect.height) / 2;
 
-    frame.style.left = (cardRect.left - rootRect.left) + 'px';
-    frame.style.top = top + 'px';
-    frame.style.width = cardRect.width + 'px';
-    frame.style.height = cardRect.height + 'px';
-    frame.style.opacity = '1';
+    var content = root.querySelector('.scroll__content');
+    var padding = parseInt(window.getComputedStyle(content || root).getPropertyValue('padding-top'), 10) || 0;
+    var maxScroll = Math.max(0, body.offsetHeight - root.clientHeight + padding * 2);
+    var atStart = Math.abs(targetY) < 2;
+    var atEnd = Math.abs(targetY + maxScroll) < 2;
+    var top = (atStart || atEnd || maxScroll === 0) ? finalTop : centerTop;
+
+    clone.style.left = (rowRect.left - rootRect.left) + 'px';
+    clone.style.top = top + 'px';
+    clone.style.width = rowRect.width + 'px';
+    clone.style.height = rowRect.height + 'px';
+    clone.style.visibility = 'visible';
+    overlay.appendChild(clone);
+
+    row.classList.add('prisma-torrent-card-hidden');
+    root.__prismaTorrentFocusSource = row;
+    root.__prismaTorrentFocusClone = clone;
   }
 
-  function scheduleFocusFrame(row, parts) {
-    if (!row || !parts) return;
-    var root = parts.root;
-    root.__prismaTorrentFocusTarget = row;
-    var update = function () {
-      if (root.__prismaTorrentFocusTarget === row) {
-        updateFocusFrame(row, root, parts.body);
-      }
-    };
-    if (window.requestAnimationFrame) window.requestAnimationFrame(update);
-    else window.setTimeout(update, 16);
+  function clearFocusedCard(root) {
+    if (!root) return;
+    if (root.__prismaTorrentFocusSource) {
+      root.__prismaTorrentFocusSource.classList.remove('prisma-torrent-card-hidden');
+      root.__prismaTorrentFocusSource = null;
+    }
+    if (root.__prismaTorrentFocusOverlay) root.__prismaTorrentFocusOverlay.innerHTML = '';
   }
 
-  function attachFocusFrame(row) {
+  function attachFocusCard(row) {
     var parts = scrollParts(row);
     if (!parts) return;
-
     var root = parts.root;
-    var body = parts.body;
 
-    if (!root.__prismaTorrentFocusFrame) {
-      var frame = document.createElement('div');
-      frame.className = 'prisma-torrent-focus-frame';
-      root.appendChild(frame);
-      root.__prismaTorrentFocusFrame = frame;
-
-      var onScrollEnd = function (event) {
-        if (event && event.target !== body) return;
-        var activeRow = root.__prismaTorrentFocusTarget;
-        if (activeRow) updateFocusFrame(activeRow, root, body);
-      };
-      body.addEventListener('transitionend', onScrollEnd);
-      body.addEventListener('webkitTransitionEnd', onScrollEnd);
-    }
-
-    if (!row.__prismaTorrentFocusBound) {
-      row.__prismaTorrentFocusBound = true;
-      var onFocus = function () {
-        scheduleFocusFrame(row, parts);
-      };
-      if (window.$ && typeof window.$(row).on === 'function') {
-        window.$(row).on('hover:focus.prismaTorrentUI', onFocus);
-      }
-      else {
-        row.addEventListener('hover:focus', onFocus);
-      }
-    }
-
-    if (row.classList && row.classList.contains('focus')) scheduleFocusFrame(row, parts);
-
-    if (!document.__prismaTorrentFocusGlobal && window.$ && typeof window.$(document).on === 'function') {
-      document.__prismaTorrentFocusGlobal = true;
-      window.$(document).on('hover:focus.prismaTorrentUI', function (event) {
+    if (!document.__prismaTorrentFocusGlobal0121 && window.$ && typeof window.$(document).on === 'function') {
+      document.__prismaTorrentFocusGlobal0121 = true;
+      window.$(document).on('hover:focus.prismaTorrentUI0121', function (event) {
         var target = event.target;
-        while (target && target !== document && !(target.classList && target.classList.contains('torrent-item'))) {
-          target = target.parentNode;
-        }
-        if (!target || target === document || !isTorrentRow(target)) {
-          var frames = document.querySelectorAll('.prisma-torrent-focus-frame');
-          for (var i = 0; i < frames.length; i++) frames[i].style.opacity = '0';
+        while (target && target !== document && !(target.classList && target.classList.contains('torrent-item'))) target = target.parentNode;
+        if (target && target !== document && isTorrentRow(target) && target.classList.contains(ROOT_CLASS)) {
+          var currentParts = scrollParts(target);
+          if (currentParts) {
+            var selected = target;
+            if (window.requestAnimationFrame) window.requestAnimationFrame(function () { showFocusedCard(selected, currentParts); });
+            else window.setTimeout(function () { showFocusedCard(selected, currentParts); }, 16);
+          }
+        } else {
+          var overlays = document.querySelectorAll('.prisma-torrent-focus-viewport');
+          for (var i = 0; i < overlays.length; i++) clearFocusedCard(overlays[i]);
         }
       });
+    }
+
+    if (row.classList.contains('focus')) {
+      if (window.requestAnimationFrame) window.requestAnimationFrame(function () { showFocusedCard(row, parts); });
+      else window.setTimeout(function () { showFocusedCard(row, parts); }, 16);
     }
   }
 
   function makeLayout(row, data) {
-    if (!row) return;
-    if (row.getAttribute('data-prisma-torrent-ui')) {
-      markScrollContainer(row);
-      attachFocusFrame(row);
-      return;
-    }
+    if (!row || row.getAttribute('data-prisma-torrent-ui') === VERSION) return;
 
     var title = row.querySelector('.torrent-item__title');
     var ffprobe = row.querySelector('.torrent-item__ffprobe');
@@ -344,10 +337,10 @@
 
     details.classList.add('prisma-native-hidden');
     row.classList.add(ROOT_CLASS);
-    row.insertBefore(shell, row.firstChild);
-    row.setAttribute('data-prisma-torrent-ui', VERSION);
     markScrollContainer(row);
-    attachFocusFrame(row);
+    row.setAttribute('data-prisma-torrent-ui', VERSION);
+    row.insertBefore(shell, row.firstChild);
+    attachFocusCard(row);
   }
 
   function handleRender(event) {
