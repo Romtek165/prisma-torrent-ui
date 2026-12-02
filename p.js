@@ -14,7 +14,7 @@
   var CSS = [
     '.torrent-list .torrent-item.' + ROOT_CLASS + '{background:transparent!important;border:0!important;border-radius:.7em;padding:.32em;margin:0 0 .7em;position:relative;overflow:visible;}',
     '.torrent-list .torrent-item.' + ROOT_CLASS + '.focus{z-index:4;}',
-    '.scroll__body.prisma-torrent-scroll{transition-duration:0.4s!important;transition-timing-function:cubic-bezier(0,1,.2,1)!important;}',
+    '.scroll__body.prisma-torrent-scroll{transition-duration:0.5s!important;transition-timing-function:cubic-bezier(0,1,.2,1)!important;}',
     '.torrent-list .torrent-item.' + ROOT_CLASS + '.focus,.torrent-list .torrent-item.' + ROOT_CLASS + '.hover,.torrent-list .torrent-item.' + ROOT_CLASS + '.animate-trigger-enter{animation:none!important;}',
     '.torrent-list .torrent-item.' + ROOT_CLASS + '.focus::after{content:none!important;display:none!important;}',
     '.torrent-list .torrent-item.' + ROOT_CLASS + ' .prisma-torrent-ui{color:#f4f5f6;background:rgba(18,20,24,.58);border:.1em solid rgba(255,255,255,.1);border-radius:.62em;overflow:hidden;transition:none!important;}',
